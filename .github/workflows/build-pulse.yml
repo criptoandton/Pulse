@@ -1,0 +1,75 @@
+
+name: Build Pulse APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '*.zip'
+      - '.github/workflows/build-pulse.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Pulse source
+        run: |
+          mkdir source
+          unzip -q Pulse_1_16_android_build_ready.zip -d source
+          test -f source/Pulse_1_4/pubspec.yaml
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare Gradle Wrapper
+        run: |
+          flutter create --platforms=android --project-name=pulse --org=com.pulse /tmp/pulse_wrapper
+          mkdir -p source/Pulse_1_4/android/gradle/wrapper
+          cp /tmp/pulse_wrapper/android/gradlew source/Pulse_1_4/android/
+          cp /tmp/pulse_wrapper/android/gradle/wrapper/gradle-wrapper.jar source/Pulse_1_4/android/gradle/wrapper/
+          cat > source/Pulse_1_4/android/gradle/wrapper/gradle-wrapper.properties <<'EOF'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
+          chmod +x source/Pulse_1_4/android/gradlew
+
+      - name: Verify Firebase config
+        run: |
+          test -s source/Pulse_1_4/android/app/google-services.json
+
+      - name: Install dependencies
+        working-directory: source/Pulse_1_4
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: source/Pulse_1_4
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-1.16-APK
+          path: source/Pulse_1_4/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
