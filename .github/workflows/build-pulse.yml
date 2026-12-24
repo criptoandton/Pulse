@@ -22,7 +22,7 @@ jobs:
       - name: Extract Pulse source
         run: |
           mkdir -p source
-          unzip -q Pulse_1_16_android_build_ready.zip -d source
+          unzip -q Pulse_1_18_groups_channels.zip -d source
           test -f source/Pulse_1_4/pubspec.yaml
 
       - name: Set up Java
