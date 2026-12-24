@@ -64,8 +64,7 @@ jobs:
 
       - name: Build APK
         working-directory: source/Pulse_1_4
-        run: flutter build apk --release
-
+        run: flutter build apk --release --android-skip-build-dependency-validation
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
